@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpaceX Investment Scenario Modeler</title>
+<style>
+  :root {
+    --navy: #0f1e3c;
+    --navy-light: #1e3360;
+    --gold: #c5a454;
+    --gold-light: #d9bd6f;
+    --bg: #f7f5f1;
+    --card: #ffffff;
+    --text: #1a1a1a;
+    --text-muted: #666;
+    --border: #e1ddd5;
+    --green: #2d7a3e;
+    --red: #a83232;
+    --shadow: 0 2px 8px rgba(15, 30, 60, 0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 20px;
+  }
+  .container { max-width: 1300px; margin: 0 auto; }
+  header {
+    background: var(--navy);
+    color: white;
+    padding: 28px 32px;
+    border-radius: 8px 8px 0 0;
+    border-bottom: 3px solid var(--gold);
+  }
+  header h1 {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  header h1 .accent { color: var(--gold); }
+  header p {
+    color: #c7d0de;
+    font-size: 14px;
+    margin-top: 4px;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 0;
+    background: var(--card);
+    border-radius: 0 0 8px 8px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .inputs {
+    background: #fbfaf7;
+    border-right: 1px solid var(--border);
+    padding: 24px;
+  }
+  .results {
+    padding: 24px 28px;
+  }
+  h2 {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--navy);
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--gold);
+    margin-bottom: 16px;
+  }
+  h3 {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text-muted);
+    margin: 20px 0 10px 0;
+  }
+  .input-group {
+    margin-bottom: 12px;
+  }
+  .input-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .input-group input[type="number"] {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 14px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: white;
+    font-family: 'SF Mono', Consolas, Monaco, monospace;
+    transition: border-color 0.15s;
+  }
+  .input-group input[type="number"]:focus {
+    outline: none;
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(197, 164, 84, 0.15);
+  }
+  .input-group input[type="range"] {
+    width: 100%;
+    margin: 8px 0 4px 0;
+    accent-color: var(--navy);
+  }
+  .input-group .range-display {
+    font-family: 'SF Mono', Consolas, Monaco, monospace;
+    font-size: 13px;
+    color: var(--navy);
+    font-weight: 600;
+  }
+  .input-group small {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    line-height: 1.4;
+  }
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .presets button {
+    padding: 8px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    border: 1px solid var(--border);
+    background: white;
+    color: var(--text);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .presets button:hover {
+    background: var(--navy);
+    color: white;
+    border-color: var(--navy);
+  }
+  .presets button.active {
+    background: var(--gold);
+    color: var(--navy);
+    border-color: var(--gold);
+    font-weight: 700;
+  }
+
+  /* Results */
+  .summary-bar {
+    display: flex;
+    gap: 24px;
+    padding: 14px 18px;
+    background: linear-gradient(to right, #fbfaf7, #f2eee5);
+    border-left: 4px solid var(--gold);
+    border-radius: 4px;
+    margin-bottom: 24px;
+    font-size: 13px;
+  }
+  .summary-bar .item strong {
+    display: block;
+    color: var(--navy);
+    font-size: 16px;
+    font-family: 'SF Mono', Consolas, Monaco, monospace;
+    font-weight: 700;
+  }
+  .summary-bar .item span {
+    color: var(--text-muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 700px) {
+    .cards { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 18px;
+    position: relative;
+    transition: all 0.2s;
+  }
+  .card.winner {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 2px var(--gold), 0 4px 12px rgba(197, 164, 84, 0.2);
+  }
+  .card.winner::before {
+    content: 'Best Outcome';
+    position: absolute;
+    top: -10px;
+    right: 12px;
+    background: var(--gold);
+    color: var(--navy);
+    padding: 2px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    border-radius: 3px;
+  }
+  .card h4 {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .card .card-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+  .card .net-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--navy);
+    font-family: 'SF Mono', Consolas, Monaco, monospace;
+    line-height: 1.1;
+  }
+  .card .gain {
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 4px;
+    font-family: 'SF Mono', Consolas, Monaco, monospace;
+  }
+  .card .gain.pos { color: var(--green); }
+  .card .gain.neg { color: var(--red); }
+  .card .metrics {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    gap: 6px;
+  }
+  .card .metric-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+  .card .metric-row .label {
+    color: var(--text-muted);
+  }
+  .card .metric-row .val {
+    font-family: 'SF Mono', Consolas, Monaco, monospace;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* Chart */
+  .chart-section {
+    background: #fbfaf7;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .chart-section h3 {
+    margin-top: 0;
+    margin-bottom: 14px;
+    color: var(--navy);
+  }
+  .bar-chart {
+    display: grid;
+    gap: 10px;
+  }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 100px 1fr 120px;
+    align-items: center;
+    gap: 10px;
+  }
+  .bar-row .bar-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--navy);
+  }
+  .bar-container {
+    height: 26px;
+    background: #ede9e0;
+    border-radius: 3px;
+    position: relative;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(to right, var(--navy), var(--navy-light));
+    border-radius: 3px;
+    transition: width 0.4s ease;
+    position: relative;
+  }
+  .bar-fill.winner {
+    background: linear-gradient(to right, var(--gold), var(--gold-light));
+  }
+  .bar-row .bar-val {
+    text-align: right;
+    font-family: 'SF Mono', Consolas, Monaco, monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* Notes */
+  .notes {
+    background: #fdfcf8;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px 20px;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+  .notes strong { color: var(--navy); }
+  .notes ul { margin: 6px 0 0 18px; }
+  .notes li { margin-bottom: 4px; }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 14px;
+    color: var(--text-muted);
+    font-size: 11px;
+    margin-top: 14px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>SpaceX Investment Scenario <span class="accent">Modeler</span></h1>
+    <p>ARKVX vs. IPO-Day Entry vs. Post-Lockup Entry — After-tax outcomes for a speculative sleeve</p>
+  </header>
+
+  <div class="layout">
+    <!-- INPUTS -->
+    <section class="inputs">
+      <h2>Inputs</h2>
+
+      <div class="input-group">
+        <label for="entry">Entry Amount ($)</label>
+        <input type="number" id="entry" value="100000" step="5000">
+      </div>
+
+      <div class="input-group">
+        <label for="years">Hold Period: <span class="range-display" id="yearsDisplay">3.0 yrs</span></label>
+        <input type="range" id="years" min="1" max="7" step="0.5" value="3">
+      </div>
+
+      <h3>SpaceX Valuation Path ($ Billions)</h3>
+
+      <div class="input-group">
+        <label for="current_val">Current valuation (today)</label>
+        <input type="number" id="current_val" value="1000" step="50">
+      </div>
+
+      <div class="input-group">
+        <label for="ipo_val">IPO valuation (mid-2026)</label>
+        <input type="number" id="ipo_val" value="1500" step="50">
+      </div>
+
+      <div class="input-group">
+        <label for="terminal_val">Terminal valuation at end of hold</label>
+        <input type="number" id="terminal_val" value="1800" step="50">
+      </div>
+
+      <div class="input-group">
+        <label for="lockup_dip">Post-lockup dip (%)</label>
+        <input type="number" id="lockup_dip" value="12" step="1">
+        <small>Historical IPO lockup expirations typically see 10–15% pullback</small>
+      </div>
+
+      <h3>ARKVX Assumptions</h3>
+
+      <div class="input-group">
+        <label for="spacex_weight">SpaceX weight in fund (%)</label>
+        <input type="number" id="spacex_weight" value="17" step="1">
+      </div>
+
+      <div class="input-group">
+        <label for="other_return">"Other names" total return over hold (%)</label>
+        <input type="number" id="other_return" value="60" step="5">
+        <small>OpenAI, Anthropic, Figure AI, Replit, etc. — 83% of the fund</small>
+      </div>
+
+      <div class="input-group">
+        <label for="fee">Expense ratio (% per year)</label>
+        <input type="number" id="fee" value="2.9" step="0.1">
+      </div>
+
+      <h3>Tax</h3>
+
+      <div class="input-group">
+        <label for="tax_rate">Effective LTCG rate (%)</label>
+        <input type="number" id="tax_rate" value="27.6" step="0.1">
+        <small>AL default: 23.8% federal + ~3.8% AL (net of federal deduction)</small>
+      </div>
+
+      <div class="presets">
+        <button id="preset-bear" data-preset="bear">Bear</button>
+        <button id="preset-base" data-preset="base" class="active">Base</button>
+        <button id="preset-bull" data-preset="bull">Bull</button>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="results">
+      <h2>Results</h2>
+
+      <div class="summary-bar">
+        <div class="item">
+          <strong id="summaryEntry">$100,000</strong>
+          <span>Entry</span>
+        </div>
+        <div class="item">
+          <strong id="summarySpacexReturn">+80.0%</strong>
+          <span>SpaceX Gross Return</span>
+        </div>
+        <div class="item">
+          <strong id="summaryYears">3.0 yrs</strong>
+          <span>Horizon</span>
+        </div>
+      </div>
+
+      <div class="cards" id="cards"></div>
+
+      <div class="chart-section">
+        <h3>Net After-Tax $ Comparison</h3>
+        <div class="bar-chart" id="chart"></div>
+      </div>
+
+      <div class="notes">
+        <strong>How the math works:</strong>
+        <ul>
+          <li><strong>ARKVX:</strong> Blended return = (SpaceX weight × SpaceX return) + (remainder × "other names" return). Fee compounds annually: final = entry × (1+R) × (1−fee)<sup>n</sup>. Full hold period.</li>
+          <li><strong>IPO-Day Entry:</strong> Buy at IPO valuation (assume 6 months from now). Hold period = total horizon − 0.5 years. No fund fees.</li>
+          <li><strong>Post-Lockup Entry:</strong> Buy at IPO × (1 − dip%). Hold period = total horizon − 1.0 year. No fund fees.</li>
+          <li><strong>Tax:</strong> LTCG applied only to gains (entry basis is tax-free on exit).</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <footer>For planning discussion only. Not investment advice. Updated April 2026.</footer>
+</div>
+
+<script>
+  // ---------- Scenario presets ----------
+  const presets = {
+    bear: { current_val: 1000, ipo_val: 1200, terminal_val: 1300, other_return: 20 },
+    base: { current_val: 1000, ipo_val: 1500, terminal_val: 1800, other_return: 60 },
+    bull: { current_val: 1000, ipo_val: 1800, terminal_val: 2500, other_return: 120 }
+  };
+
+  // ---------- Helpers ----------
+  const $ = id => document.getElementById(id);
+  const fmt$ = n => '$' + Math.round(n).toLocaleString();
+  const fmtPct = n => (n >= 0 ? '+' : '') + n.toFixed(1) + '%';
+  const getNum = id => parseFloat($(id).value) || 0;
+
+  // ---------- Core calculation ----------
+  function calculate() {
+    const entry = getNum('entry');
+    const years = getNum('years');
+    const current = getNum('current_val');
+    const ipoVal = getNum('ipo_val');
+    const terminal = getNum('terminal_val');
+    const dip = getNum('lockup_dip') / 100;
+    const sxWeight = getNum('spacex_weight') / 100;
+    const otherRet = getNum('other_return') / 100;
+    const fee = getNum('fee') / 100;
+    const tax = getNum('tax_rate') / 100;
+
+    // SpaceX implied returns
+    const sxReturnFromCurrent = (terminal - current) / current;
+    const sxReturnFromIPO = (terminal - ipoVal) / ipoVal;
+    const postLockupPrice = ipoVal * (1 - dip);
+    const sxReturnFromLockup = (terminal - postLockupPrice) / postLockupPrice;
+
+    // ---- ARKVX ----
+    const arkvxGrossReturn = sxWeight * sxReturnFromCurrent + (1 - sxWeight) * otherRet;
+    const feeDrag = Math.pow(1 - fee, years);
+    const arkvxAfterFees = entry * (1 + arkvxGrossReturn) * feeDrag;
+    const arkvxGain = arkvxAfterFees - entry;
+    const arkvxNet = entry + arkvxGain * (1 - tax);
+    const arkvxAnn = Math.pow(arkvxNet / entry, 1 / years) - 1;
+
+    // ---- IPO-Day Entry ----
+    const ipoHold = Math.max(years - 0.5, 0.1);
+    const ipoGain = entry * sxReturnFromIPO;
+    const ipoNet = entry + ipoGain * (1 - tax);
+    const ipoAnn = Math.pow(ipoNet / entry, 1 / ipoHold) - 1;
+
+    // ---- Post-Lockup Entry ----
+    const lockupHold = Math.max(years - 1.0, 0.1);
+    const lockupGain = entry * sxReturnFromLockup;
+    const lockupNet = entry + lockupGain * (1 - tax);
+    const lockupAnn = Math.pow(lockupNet / entry, 1 / lockupHold) - 1;
+
+    const results = [
+      {
+        key: 'arkvx',
+        name: 'ARKVX',
+        sub: 'Pre-IPO basket, 3.0 yr hold',
+        grossReturn: arkvxGrossReturn * 100,
+        afterFees: arkvxAfterFees,
+        net: arkvxNet,
+        gain: arkvxNet - entry,
+        ann: arkvxAnn * 100,
+        hold: years,
+        extraDetail: {
+          label: 'Fee drag',
+          val: '−' + ((1 - feeDrag) * 100).toFixed(1) + '%'
+        }
+      },
+      {
+        key: 'ipo',
+        name: 'IPO-Day Entry',
+        sub: 'Buy at offering, ' + ipoHold.toFixed(1) + ' yr hold',
+        grossReturn: sxReturnFromIPO * 100,
+        afterFees: entry * (1 + sxReturnFromIPO),
+        net: ipoNet,
+        gain: ipoNet - entry,
+        ann: ipoAnn * 100,
+        hold: ipoHold,
+        extraDetail: {
+          label: 'Entry val',
+          val: '$' + ipoVal + 'B'
+        }
+      },
+      {
+        key: 'lockup',
+        name: 'Post-Lockup Entry',
+        sub: 'Buy on dip, ' + lockupHold.toFixed(1) + ' yr hold',
+        grossReturn: sxReturnFromLockup * 100,
+        afterFees: entry * (1 + sxReturnFromLockup),
+        net: lockupNet,
+        gain: lockupNet - entry,
+        ann: lockupAnn * 100,
+        hold: lockupHold,
+        extraDetail: {
+          label: 'Entry val',
+          val: '$' + Math.round(postLockupPrice) + 'B'
+        }
+      }
+    ];
+
+    // Render
+    $('summaryEntry').textContent = fmt$(entry);
+    $('summarySpacexReturn').textContent = fmtPct(sxReturnFromCurrent * 100);
+    $('summaryYears').textContent = years.toFixed(1) + ' yrs';
+    $('yearsDisplay').textContent = years.toFixed(1) + ' yrs';
+
+    renderCards(results, entry);
+    renderChart(results, entry);
+    checkActivePreset();
+  }
+
+  function renderCards(results, entry) {
+    const bestNet = Math.max(...results.map(r => r.net));
+    const cardsEl = $('cards');
+    cardsEl.innerHTML = results.map(r => {
+      const isWinner = Math.abs(r.net - bestNet) < 0.01;
+      const gainClass = r.gain >= 0 ? 'pos' : 'neg';
+      const gainSign = r.gain >= 0 ? '+' : '';
+      return `
+        <div class="card ${isWinner ? 'winner' : ''}">
+          <h4>${r.name}</h4>
+          <div class="card-sub">${r.sub}</div>
+          <div class="net-value">${fmt$(r.net)}</div>
+          <div class="gain ${gainClass}">${gainSign}${fmt$(r.gain)} net gain</div>
+          <div class="metrics">
+            <div class="metric-row"><span class="label">Gross return</span><span class="val">${fmtPct(r.grossReturn)}</span></div>
+            <div class="metric-row"><span class="label">After fees</span><span class="val">${fmt$(r.afterFees)}</span></div>
+            <div class="metric-row"><span class="label">After tax (net)</span><span class="val">${fmt$(r.net)}</span></div>
+            <div class="metric-row"><span class="label">Annualized</span><span class="val">${fmtPct(r.ann)}</span></div>
+            <div class="metric-row"><span class="label">${r.extraDetail.label}</span><span class="val">${r.extraDetail.val}</span></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderChart(results, entry) {
+    const maxVal = Math.max(...results.map(r => r.net), entry * 1.05);
+    const minVal = Math.min(...results.map(r => r.net), entry * 0.95);
+    const bestNet = Math.max(...results.map(r => r.net));
+    const range = maxVal - minVal;
+
+    // Add entry baseline as the "zero" reference
+    const chartEl = $('chart');
+    const rows = [
+      { label: 'Entry (basis)', val: entry, isBaseline: true },
+      ...results.map(r => ({
+        label: r.name,
+        val: r.net,
+        isWinner: Math.abs(r.net - bestNet) < 0.01,
+        isBaseline: false
+      }))
+    ];
+
+    chartEl.innerHTML = rows.map(row => {
+      const pct = range > 0 ? ((row.val - minVal) / range) * 100 : 50;
+      const fillClass = row.isBaseline ? 'baseline' : (row.isWinner ? 'winner' : '');
+      const style = row.isBaseline
+        ? `width:${pct}%; background: #b8b2a4;`
+        : `width:${pct}%;`;
+      return `
+        <div class="bar-row">
+          <div class="bar-label">${row.label}</div>
+          <div class="bar-container"><div class="bar-fill ${fillClass}" style="${style}"></div></div>
+          <div class="bar-val">${fmt$(row.val)}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ---------- Preset buttons ----------
+  function applyPreset(name) {
+    const p = presets[name];
+    if (!p) return;
+    $('current_val').value = p.current_val;
+    $('ipo_val').value = p.ipo_val;
+    $('terminal_val').value = p.terminal_val;
+    $('other_return').value = p.other_return;
+    calculate();
+  }
+
+  function checkActivePreset() {
+    const current = {
+      current_val: getNum('current_val'),
+      ipo_val: getNum('ipo_val'),
+      terminal_val: getNum('terminal_val'),
+      other_return: getNum('other_return')
+    };
+    document.querySelectorAll('.presets button').forEach(btn => {
+      const p = presets[btn.dataset.preset];
+      const match = p &&
+        p.current_val === current.current_val &&
+        p.ipo_val === current.ipo_val &&
+        p.terminal_val === current.terminal_val &&
+        p.other_return === current.other_return;
+      btn.classList.toggle('active', !!match);
+    });
+  }
+
+  document.querySelectorAll('.presets button').forEach(btn => {
+    btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+  });
+
+  // ---------- Wire up inputs ----------
+  document.querySelectorAll('.inputs input').forEach(input => {
+    input.addEventListener('input', calculate);
+    input.addEventListener('change', calculate);
+  });
+
+  // Initial render
+  calculate();
+</script>
+</body>
+</html>
